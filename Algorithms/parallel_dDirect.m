@@ -24,12 +24,15 @@ function [ret_minval, final_xatmin, history] = parallel_dDirect...
 %                 opts.maxevals  = max. number of function evals
 %                 opts.maxits    = max. number of iterations
 %                 opts.maxdeep   = max. number of rect. divisions
-%                 opts.testflag  = 1 if globalmin known, 0 otherwise
+%                 opts.testflag  = 1 if globalmin known, 2 stop when
+%                                  fmin <= opts.ftarget, 0 otherwise
 %                 opts.globalmin = globalmin (if known)
 %                 opts.showits   = 1 print iteration status
 %                 opts.ep        = global/local weight parameter
 %                 opts.tol       = tolerance for termination if
 %                                  testflag = 1
+%                 opts.ftarget   = target value, stop when fmin <= ftarget
+%                                  if testflag = 2 (default: -inf)
 %
 % Output parameters:
 %       minima  -  best minimum value which was founded
@@ -123,7 +126,7 @@ if nargin < 3 && isempty(opts)
 end
 getopts(opts, 'maxits', 1000,'maxevals', 100000, 'maxdeep', 1000,...
     'testflag', 0, 'tol', 0.01, 'showits', 1, 'dimension', 1,...
-    'globalmin', 0, 'globalxmin', 0, 'ep', 1e-4);
+    'globalmin', 0, 'globalxmin', 0, 'ep', 1e-4, 'ftarget', -inf);
 
 if isempty(bounds)
 % Return the problem information.
@@ -162,6 +165,7 @@ OPTI.MAXdeep   = maxdeep;  % Fmax number of side divisions
 OPTI.TESTflag  = testflag; % terminate if global minima is known
 OPTI.showITS   = showits;  % print iteration stat
 OPTI.TOL       = tol;      % allowable relative error if f_reach is set
+OPTI.ftarget = ftarget; % target value if testflag = 2
 OPTI.ep        = ep;       % global/local weight parameter
 
 workers = gcp();
@@ -179,7 +183,7 @@ function [MSS, CE, third, VAL, MD, SS] = Alocate(SS, VAL)
 tic                                     % Mesure time
 SS.MAXdeep = SS.MAXdeep*VAL.n;
 VAL.count = 1;
-VAL.perror = 2*SS.TOL;                  % initial perror
+VAL.perror = SS.TOL + 1;                  % initial perror (> TOL so the main loop starts)
 CE = zeros(1, VAL.n*SS.MAXdeep);        % collum counter
 
 % Create and allocating empty sets
@@ -578,9 +582,18 @@ if SS.TESTflag == 1
         VAL.perror = 100*fmin;
     end
     
-    if VAL.perror < SS.TOL
-        fprintf('Minima was found with Tolerance: %4i', SS.TOL);
+    if VAL.perror <= SS.TOL
+        fprintf('Minima was found with Tolerance: %g\n', SS.TOL);
         VAL.perror = -1;
+    end
+elseif SS.TESTflag == 2
+    % Stop when the target function value is reached
+    if fmin <= SS.ftarget
+        fprintf('Target value was reached: f_min = %g <= ftarget = %g\n',...
+            fmin, SS.ftarget);
+        VAL.perror = -1;
+    else
+        VAL.perror = 10;
     end
 else
     VAL.perror = 10;

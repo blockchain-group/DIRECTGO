@@ -26,12 +26,15 @@ function [minima, xatmin, history] = sDirect_GLh(Problem, opts, bounds)
 %                 opts.maxevals  = max. number of function evals
 %                 opts.maxits    = max. number of iterations
 %                 opts.maxdeep   = max. number of rect. divisions
-%                 opts.testflag  = 1 if globalmin known, 0 otherwise
+%                 opts.testflag  = 1 if globalmin known, 2 stop when
+%                                  fmin <= opts.ftarget, 0 otherwise
 %                 opts.globalmin = globalmin (if known)
 %                 opts.showits   = 1 print iteration status
 %                 opts.ept       = tollerance for constrains
 %                 opts.tol       = tolerance for termination if
 %                                  testflag = 1
+%                 opts.ftarget   = target value, stop when fmin <= ftarget
+%                                  if testflag = 2 (default: -inf)
 %
 % Output parameters:
 %       minima  -  best minimum value which was founded
@@ -110,7 +113,7 @@ if nargin < 3 && isempty(opts)
 end
 getopts(opts, 'maxits', 1000,'maxevals', 100000, 'maxdeep', 1000,...
     'testflag', 0, 'tol', 0.01, 'showits', 1, 'dimension', 1, 'ept',...
-    1e-8, 'globalmin', 0, 'globalxmin', 0);
+    1e-8, 'globalmin', 0, 'globalxmin', 0, 'ftarget', -inf);
 
 if isempty(bounds)
 
@@ -154,6 +157,7 @@ OPTI.MAXdeep   = maxdeep;  % Fmax number of side divisions
 OPTI.TESTflag  = testflag; % terminate if global minima is known
 OPTI.showITS   = showits;  % print iteration stat
 OPTI.TOL       = tol;      % allowable relative error if f_reach is set
+OPTI.ftarget = ftarget; % target value if testflag = 2
 OPTI.ept       = ept;      % tollerance for constraints
 %--------------------------------------------------------------------------
 return
@@ -268,6 +272,8 @@ if OPTI.TESTflag  == 1
     else
         VAL.perror = 100*Fmin;
     end
+elseif OPTI.TESTflag == 2 && Fmin <= OPTI.ftarget
+    VAL.perror = -1;                  % target reached at start
 else
     VAL.perror   = 2;
 end
@@ -306,9 +312,18 @@ if OPTI.TESTflag == 1               % Check for stop condition
     else
         VAL.perror = 100*Fmin;
     end
-    if VAL.perror < OPTI.TOL
-        fprintf('Minima was found with Tolerance: %4i', OPTI.TOL);
+    if VAL.perror <= OPTI.TOL
+        fprintf('Minima was found with Tolerance: %g\n', OPTI.TOL);
         VAL.perror = -10;
+    end
+elseif OPTI.TESTflag == 2
+    % Stop when the target function value is reached
+    if Fmin <= OPTI.ftarget
+        fprintf('Target value was reached: f_min = %g <= ftarget = %g\n',...
+            Fmin, OPTI.ftarget);
+        VAL.perror = -10;
+    else
+        VAL.perror = 10;
     end
 else
     VAL.perror = 10;

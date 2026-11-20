@@ -68,10 +68,10 @@ After installation of the *MATLAB* toolbox (using **DIRECTGO.mltbx**), all imple
 
 ```matlab
 1. f_min = algorithm(P);
-2. f_min = algorithm(P, OPTS);
-3. f_min = algorithm(P, OPTS, D);
-4. [f_min, x_min] = algorithm(P, OPTS, D);
-5. [f_min, x_min, history] = algorithm(P, OPTS, D);
+2. f_min = algorithm(P, opts);
+3. f_min = algorithm(P, opts, D);
+4. [f_min, x_min] = algorithm(P, opts, D);
+5. [f_min, x_min, history] = algorithm(P, opts, D);
 ```
 
 The left side of the equations specifies the output parameters. After the termination, the algorithm returns the best objective value `f_min`, solution point `x_min`, and the history of the algorithmic performance during all iterations `history`. The information presented here is the iteration number, the total number of objective function evaluations, the current minimum value, and the total execution time.
@@ -88,7 +88,7 @@ If the problem involves additional constraints, they also must be specified:
 >> P.constraint = 'confun';
 ```
 
-The second parameter is an optional variable, `OPTS` to customize the default settings. The last parameter is the bound constraints for each dimension/variable:
+The second parameter is an optional variable, `opts` to customize the default settings. The last parameter is the bound constraints for each dimension/variable:
 
 ```matlab
 D (i,1) ≤ x_i ≤ D (i,2), i = 1...n;
@@ -139,7 +139,7 @@ For some problems, the optimum might depend on the number of variables. Therefor
 » P.f = 'Bukin6';
 ```
 
-When a user wants to perform calculations using different from the default settings, the `OPTS` structure should be used:
+When a user wants to perform calculations using different from the default settings, the `opts` structure should be used:
 
 ```matlab
 >> opts.maxevals = 50;       % Maximal number of function evaluations
@@ -151,7 +151,7 @@ When a user wants to perform calculations using different from the default setti
 Now we are ready to call the dynamic data structure based *PLOR* implementation `dPlor.m` to solve this problem:
 
 ```matlab
->> [f_min, x_min, history] = dPlor(P, OPTS);
+>> [f_min, x_min, history] = dPlor(P, opts);
 ```
 
 The iterative output stored in the history parameter contains the following information:
@@ -222,7 +222,7 @@ As in the previous example, the optimization problem is passed to the algorithm 
 >> P.f = 'G06';
 ```
 
-Next, assume that the user wants to stop the search as soon as the known solution is found to be within 0.01% error. The structure of `OPTS` in the *MATLAB* command window should be given as follows:
+Next, assume that the user wants to stop the search as soon as the known solution is found to be within 0.01% error. The structure of `opts` in the *MATLAB* command window should be given as follows:
 
 ```matlab
 >> opts.maxevals = 10000;  % Maximal number of function evaluations
@@ -235,10 +235,10 @@ Next, assume that the user wants to stop the search as soon as the known solutio
 The desired algorithm can then be run using the following sequence:
 
 ```matlab
->> [f_min, x_min, history] = dDirect_GLc(P, OPTS);
+>> [f_min, x_min, history] = dDirect_GLc(P, opts);
 ```
 
-Since `opts.showits` has been set to 1 in the `OPTS` structure, the status of each iteration will be printed in the *MATLAB* command window. The `DIRECT-GLc.m` algorithm used in this example works in two phases. Since the initial sampling points of the `G06.m` problem do not satisfy the constraints using *DIRECT-GLc*, the algorithm switches to the second phase, which is indicated by the first printed line. In the latter stage, the algorithm searches for at least one point where the constraints are satisfied. When the algorithm finds such a point, it switches to phase one and tries to find a better solution using the auxiliary function-based approach. The last line prints the reason for stopping the algorithm. Since the solution was found with a 0.01% error, the algorithm stopped at iteration 14 after finding the solution 𝑓min with the value −6901.5099081387.
+Since `opts.showits` has been set to 1 in the `opts` structure, the status of each iteration will be printed in the *MATLAB* command window. The `DIRECT-GLc.m` algorithm used in this example works in two phases. Since the initial sampling points of the `G06.m` problem do not satisfy the constraints using *DIRECT-GLc*, the algorithm switches to the second phase, which is indicated by the first printed line. In the latter stage, the algorithm searches for at least one point where the constraints are satisfied. When the algorithm finds such a point, it switches to phase one and tries to find a better solution using the auxiliary function-based approach. The last line prints the reason for stopping the algorithm. Since the solution was found with a 0.01% error, the algorithm stopped at iteration 14 after finding the solution 𝑓min with the value −6901.5099081387.
 
 ```
 Phase_II - searching feasible points:
@@ -287,7 +287,7 @@ The next necessary parameter to be passed is the optimization domain `D`. `G06.m
 >> D = [13, 100; 0, 100];
 ```
 
-The first column should indicate the lower bounds for `x`, and the second column the upper bounds. Next, assume that we will use the same `OPTS` structure we already defined earlier. However, for the algorithm to find a solution with the desired 0.01% error, it needs to specify the solution of the `G06.m` problem in the `OPTS` structure.
+The first column should indicate the lower bounds for `x`, and the second column the upper bounds. Next, assume that we will use the same `opts` structure we already defined earlier. However, for the algorithm to find a solution with the desired 0.01% error, it needs to specify the solution of the `G06.m` problem in the `opts` structure.
 
 ```matlab
 >> opts.globalmin = -6961.81387512; % Known global solution value
@@ -296,7 +296,7 @@ The first column should indicate the lower bounds for `x`, and the second column
 Then, the desired algorithm can be used with the following sequence:
 
 ```matlab
->> [f_min, x_min, history] = dDirect_GLc(P, OPTS, D);
+>> [f_min, x_min, history] = dDirect_GLc(P, opts, D);
 ```
 
 This results in the same iterative sequence of the algorithm as in the previous example in this section. The `DIRECT-GLc.m` algorithm will terminate after 14 iterations and 1027 objective function evaluations.
@@ -309,7 +309,7 @@ This section briefly explains how to use parallel versions of the algorithms. As
 
 ```matlab
 >> parpool(2);
->> [f_min, x_min, history] = parallel_dPlor(P, OPTS);
+>> [f_min, x_min, history] = parallel_dPlor(P, opts);
 ```
 
 The `parpool` command default starts the *MATLAB* pool on the local machine with one worker per physical CPU core. Using `parpool(2)`, we limit the number of workers to 2. After this, the parallel code is executed using both workers. However, it should be considered that creating a parallel `parpool` takes some time. Therefore, using the parallel *PLOR* algorithm is inefficient in solving simple problems. Using parallel codes should address higher-dimensionality and more expensive optimization problems. When all necessary calculations in parallel mode are finished, the following command:

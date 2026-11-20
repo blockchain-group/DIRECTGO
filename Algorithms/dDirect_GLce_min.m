@@ -28,12 +28,15 @@ function [minima, xatmin, history] = dDirect_GLce_min(Problem, opts, bounds)
 %                 opts.maxevals  = max. number of function evals
 %                 opts.maxits    = max. number of iterations
 %                 opts.maxdeep   = max. number of rect. divisions
-%                 opts.testflag  = 1 if globalmin known, 0 otherwise
+%                 opts.testflag  = 1 if globalmin known, 2 stop when
+%                                  fmin <= opts.ftarget, 0 otherwise
 %                 opts.globalmin = globalmin (if known)
 %                 opts.showits   = 1 print iteration status
 %                 opts.ept       = tollerance for constrains
 %                 opts.tol       = tolerance for termination if
 %                                  testflag = 1
+%                 opts.ftarget   = target value, stop when fmin <= ftarget
+%                                  if testflag = 2 (default: -inf)
 %
 % Output parameters:
 %       minima  -  best minimum value which was founded
@@ -127,7 +130,7 @@ if nargin < 3 && isempty(opts)
 end
 getopts(opts, 'maxits', 1000,'maxevals', 100000, 'maxdeep', 1000,...
     'testflag', 0, 'tol', 0.01, 'showits', 1, 'dimension', 1, 'ept',...
-    0, 'globalmin', 0, 'globalxmin', 0);
+    0, 'globalmin', 0, 'globalxmin', 0, 'ftarget', -inf);
 
 if isempty(bounds)
 % Return the problem information.
@@ -163,6 +166,11 @@ else
     end
 end
 
+% No constraints given: treat as a box-constrained problem
+if ~isfield(Problem, 'constraint')
+    Problem.constraint = @(x) deal([], []);
+end
+
 OPTI.G_nargout = narg;     % output arguments
 OPTI.MAXits    = maxits;   % Fmax of iterations
 OPTI.MAXevals  = maxevals; % Fmax # of function evaluations
@@ -170,6 +178,7 @@ OPTI.MAXdeep   = maxdeep;  % Fmax number of side divisions
 OPTI.TESTflag  = testflag; % terminate if global minima is known
 OPTI.showITS   = showits;  % print iteration stat
 OPTI.TOL       = tol;      % allowable relative error if f_reach is set
+OPTI.ftarget = ftarget; % target value if testflag = 2
 OPTI.ept       = ept;      % tollerance for constraints
 %--------------------------------------------------------------------------
 return
@@ -185,7 +194,7 @@ tic                                      % Mesure time
 VAL.time    = 0;                         % initial time
 VAL.fcount  = 1;                         % first fcnc counter
 VAL.itctr   = 1;                         % initial iteration
-VAL.perror  = 2*SS.TOL;                  % initial perror
+VAL.perror  = SS.TOL + 1;                  % initial perror (> TOL so the main loop starts)
 VAL.epsil   = 1;                         % initial espil
 VAL.tet     = 10^(-6);
 VAL.ep      = 0.0001;
@@ -358,9 +367,18 @@ if SS.TESTflag == 1               % Check for stop condition
     else
         VAL.perror = 100*minval;
     end
-    if VAL.perror < SS.TOL
-        fprintf('Minima was found with Tolerance: %4i', SS.TOL);
+    if VAL.perror <= SS.TOL
+        fprintf('Minima was found with Tolerance: %g\n', SS.TOL);
         VAL.perror = -10;
+    end
+elseif SS.TESTflag == 2
+    % Stop when the target function value is reached
+    if minval <= SS.ftarget
+        fprintf('Target value was reached: f_min = %g <= ftarget = %g\n',...
+            minval, SS.ftarget);
+        VAL.perror = -10;
+    else
+        VAL.perror = 10;
     end
 else
     VAL.perror = 10;
