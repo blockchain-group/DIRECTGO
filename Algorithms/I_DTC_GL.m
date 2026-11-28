@@ -100,9 +100,9 @@ end                                                         % End of while
 % Return value
 minima      = Fmin;
 if OPTI.G_nargout == 2
-    xatmin    = Xmin;
+    xatmin    = abs(VAL.b - VAL.a).*Xmin + VAL.a;
 elseif OPTI.G_nargout == 3
-    xatmin    = Xmin;
+    xatmin    = abs(VAL.b - VAL.a).*Xmin + VAL.a;
     history   = VAL.history(1:VAL.itctr, 1:4);
 end
 %--------------------------------------------------------------------------

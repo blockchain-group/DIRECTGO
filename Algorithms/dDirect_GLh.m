@@ -92,6 +92,7 @@ end                                       % End of while
 
 % Return value
 minima      = minval;
+xatmin      = abs(VAL.b - VAL.a).*xatmin + VAL.a;
 if SS.G_nargout == 3
     history   = VAL.history(1:(VAL.itctr), 1:4);
 end
